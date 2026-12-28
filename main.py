@@ -39,7 +39,7 @@ async def consultar(req: ConsultaRequest):
         )
 
         response = client.models.generate_content(
-            model="gemini-2.5-flash",
+            model="gemini-3.5-flash",
             contents=prompt_busqueda,
             config=types.GenerateContentConfig(
                 system_instruction=SYSTEM_PROMPT,
