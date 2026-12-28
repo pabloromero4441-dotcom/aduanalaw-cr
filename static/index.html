@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AduanaLAW CR — Consultas de Jurisprudencia Aduanera</title>
+  <title>AduanaLAW CR – Consultas de Jurisprudencia Aduanera</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -17,7 +17,7 @@
     }
     .container {
       width: 100%;
-      max-width: 720px;
+      max-width: 780px;
       background: #ffffff;
       border-radius: 12px;
       box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
@@ -56,57 +56,94 @@
     }
     button:hover { background: #1e40af; }
     button:disabled { background: #94a3b8; cursor: not-allowed; }
-    #resultado {
+    .result-box {
       margin-top: 1.5rem;
-      padding: 1rem;
+      padding: 1.25rem;
       background: #f8fafc;
       border-left: 4px solid #1d4ed8;
       border-radius: 6px;
       display: none;
-      line-height: 1.5;
+      white-space: pre-wrap;
+      line-height: 1.6;
     }
+    .sources {
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid #e2e8f0;
+      font-size: 0.9rem;
+    }
+    .sources h3 {
+      margin: 0 0 0.5rem 0;
+      font-size: 0.95rem;
+      color: #0f172a;
+    }
+    .sources ul {
+      margin: 0;
+      padding-left: 1.2rem;
+    }
+    .sources li { margin-bottom: 0.35rem; }
+    .sources a { color: #1d4ed8; text-decoration: none; }
+    .sources a:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
   <div class="container">
     <h1>AduanaLAW CR</h1>
-    <p class="subtitle">Plataforma de consultas en materia de jurisprudencia aduanera</p>
+    <p class="subtitle">Consultas en línea: instituciones públicas de Costa Rica, TAN, SINALEVI, CAUCA y RECAUCA</p>
+    <textarea id="pregunta" placeholder="Ejemplo: clasificación arancelaria de ballestas o muelles, o criterio del TAN sobre valor en aduana..."></textarea>
+    <button id="btnConsultar" onclick="realizarConsulta()">Consultar</button>
 
-    <textarea id="pregunta" placeholder="Escriba su consulta (ejemplo: criterio sobre clasificación arancelaria, valor en aduana, régimen de importación)..."></textarea>
-    <button id="btnConsultar" onclick="enviarConsulta()">Consultar</button>
-
-    <div id="resultado"></div>
+    <div id="resultado" class="result-box">
+      <div id="textoRespuesta"></div>
+      <div id="bloqueFuentes" class="sources" style="display:none;">
+        <h3>Fuentes oficiales consultadas</h3>
+        <ul id="listaFuentes"></ul>
+      </div>
+    </div>
   </div>
 
   <script>
-    async function enviarConsulta() {
-      const input = document.getElementById("pregunta");
-      const btn = document.getElementById("btnConsultar");
-      const resBox = document.getElementById("resultado");
-      const pregunta = input.value.trim();
+    async function realizarConsulta() {
+      const pregunta = document.getElementById("pregunta").value.trim();
+      if (!pregunta) return;
 
-      if (!pregunta) {
-        resBox.style.display = "block";
-        resBox.textContent = "Por favor, escriba una consulta antes de continuar.";
-        return;
-      }
+      const btn = document.getElementById("btnConsultar");
+      const box = document.getElementById("resultado");
+      const texto = document.getElementById("textoRespuesta");
+      const bloqueFuentes = document.getElementById("bloqueFuentes");
+      const listaFuentes = document.getElementById("listaFuentes");
 
       btn.disabled = true;
-      btn.textContent = "Consultando...";
-      resBox.style.display = "none";
+      btn.textContent = "Buscando en fuentes oficiales...";
+      box.style.display = "block";
+      texto.textContent = "Consultando instituciones de Costa Rica, CAUCA y RECAUCA...";
+      bloqueFuentes.style.display = "none";
+      listaFuentes.innerHTML = "";
 
       try {
-        const resp = await fetch("/api/consulta", {
+        const res = await fetch("/api/consultar", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ pregunta })
         });
-        const data = await resp.json();
-        resBox.textContent = data.respuesta || "No se recibió respuesta del servidor.";
-        resBox.style.display = "block";
+        const data = await res.json();
+        texto.textContent = data.respuesta || "Sin respuesta.";
+
+        if (data.fuentes && data.fuentes.length > 0) {
+          data.fuentes.forEach(f => {
+            const li = document.createElement("li");
+            const a = document.createElement("a");
+            a.href = f.url;
+            a.target = "_blank";
+            a.rel = "noopener noreferrer";
+            a.textContent = f.titulo;
+            li.appendChild(a);
+            listaFuentes.appendChild(li);
+          });
+          bloqueFuentes.style.display = "block";
+        }
       } catch (err) {
-        resBox.textContent = "Error al conectar con el servidor. Intente nuevamente.";
-        resBox.style.display = "block";
+        texto.textContent = "Error al conectar con el servidor: " + err.message;
       } finally {
         btn.disabled = false;
         btn.textContent = "Consultar";
